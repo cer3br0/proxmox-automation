@@ -1,2 +1,41 @@
 ---
 # defaults file for roles/packages
+
+# Common packages to install on all systems
+packages_common:
+  - vim
+  - curl
+  - wget
+  - git
+  - htop
+  - tree
+  - net-tools
+  - unzip
+  - tar
+  - rsync
+
+# Debian/Ubuntu specific packages
+packages_debian:
+  - apt-transport-https
+  - ca-certificates
+  - software-properties-common
+  - gnupg
+  - lsb-release
+
+# RedHat/Rocky specific packages
+packages_redhat:
+  - epel-release
+  - yum-utils
+  - bind-utils
+
+# Custom packages (can be overridden per host/group)
+packages_custom: []
+
+# Packages to remove (optional)
+packages_remove: []
+
+# Update cache before installing
+packages_update_cache: true
+
+# Upgrade all packages
+packages_upgrade_all: false

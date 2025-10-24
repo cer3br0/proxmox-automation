@@ -1,2 +1,32 @@
 ---
 # defaults file for roles/docker-update
+
+# Update Docker packages
+docker_update_packages: true
+
+# Update Docker Compose plugin
+docker_update_compose: true
+
+# Restart Docker service after update
+docker_restart_after_update: false
+
+# Stop all containers before update (recommended for major updates)
+docker_stop_containers_before_update: false
+
+# Prune unused Docker resources after update
+docker_prune_after_update: false
+
+# Docker packages to update
+docker_packages_debian:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+docker_packages_redhat:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin

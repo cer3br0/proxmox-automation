@@ -58,13 +58,15 @@ resource "null_resource" "update_inventory" {
   }
 
   provisioner "local-exec" {
-    when    = create
-    command = "bash ./scripts/add_to_inventory.sh '${self.triggers.name}' '${self.triggers.ip}' '${self.triggers.template}'"
+    when       = create
+    command    = "bash ./scripts/add_to_inventory.sh '${self.triggers.name}' '${self.triggers.ip}' '${self.triggers.template}'"
+    on_failure = fail
   }
 
   provisioner "local-exec" {
-    when    = destroy
-    command = "bash ./scripts/remove_from_inventory.sh '${self.triggers.name}'"
+    when       = destroy
+    command    = "bash ./scripts/remove_from_inventory.sh '${self.triggers.name}'"
+    on_failure = continue # Allow destroy to continue even if script fails
   }
 
   depends_on = [module.vms]
@@ -81,8 +83,36 @@ resource "null_resource" "ansible_provision" {
   }
 
   provisioner "local-exec" {
-    command = "bash ./scripts/run_ansible.sh '${self.triggers.name}' '${self.triggers.ip}' '${self.triggers.template}' ${join(" ", local.vm_roles[each.value.vm_name])}"
+    command = <<-EOT
+      set -e
+      MAX_RETRIES=3
+      RETRY_COUNT=0
+      RETRY_DELAY=10
+
+      echo "[$(date +'%Y-%m-%d %H:%M:%S')] Starting Ansible provisioning for ${self.triggers.name}"
+
+      until [ $RETRY_COUNT -ge $MAX_RETRIES ]; do
+        echo "[$(date +'%Y-%m-%d %H:%M:%S')] Attempt $((RETRY_COUNT + 1)) of $MAX_RETRIES"
+
+        if bash ./scripts/run_ansible.sh '${self.triggers.name}' '${self.triggers.ip}' '${self.triggers.template}' ${join(" ", local.vm_roles[each.value.vm_name])}; then
+          echo "[$(date +'%Y-%m-%d %H:%M:%S')] SUCCESS: Ansible provisioning completed for ${self.triggers.name}"
+          exit 0
+        else
+          RETRY_COUNT=$((RETRY_COUNT + 1))
+          if [ $RETRY_COUNT -lt $MAX_RETRIES ]; then
+            echo "[$(date +'%Y-%m-%d %H:%M:%S')] WARNING: Ansible provisioning failed, retrying in ${RETRY_DELAY}s..."
+            sleep $RETRY_DELAY
+            RETRY_DELAY=$((RETRY_DELAY * 2))  # Exponential backoff
+          fi
+        fi
+      done
+
+      echo "[$(date +'%Y-%m-%d %H:%M:%S')] ERROR: Ansible provisioning failed after $MAX_RETRIES attempts for ${self.triggers.name}"
+      exit 1
+    EOT
+
+    on_failure = fail
   }
+
   depends_on = [null_resource.update_inventory]
-  
 }
