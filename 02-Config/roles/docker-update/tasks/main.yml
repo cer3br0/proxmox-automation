@@ -1,2 +1,133 @@
 ---
 # tasks file for roles/docker-update
+
+- name: Check if Docker is installed
+  ansible.builtin.command: docker --version
+  register: docker_installed
+  changed_when: false
+  failed_when: false
+  tags:
+    - docker
+    - docker-update
+
+- name: Fail if Docker is not installed
+  ansible.builtin.fail:
+    msg: "Docker is not installed. Please run the 'docker' role first."
+  when: docker_installed.rc != 0
+  tags:
+    - docker
+    - docker-update
+
+- name: Get list of running containers
+  ansible.builtin.command: docker ps -q
+  register: running_containers
+  changed_when: false
+  when: docker_stop_containers_before_update | bool
+  tags:
+    - docker
+    - docker-update
+
+- name: Stop all running containers before update
+  ansible.builtin.command: docker stop {{ item }}
+  loop: "{{ running_containers.stdout_lines }}"
+  when:
+    - docker_stop_containers_before_update | bool
+    - running_containers.stdout_lines | length > 0
+  tags:
+    - docker
+    - docker-update
+
+- name: Update APT cache (Debian/Ubuntu)
+  ansible.builtin.apt:
+    update_cache: yes
+  when: ansible_os_family == "Debian"
+  tags:
+    - docker
+    - docker-update
+
+- name: Update Docker packages (Debian/Ubuntu)
+  ansible.builtin.apt:
+    name: "{{ docker_packages_debian }}"
+    state: latest
+    update_cache: yes
+  when:
+    - ansible_os_family == "Debian"
+    - docker_update_packages | bool
+  notify: restart docker
+  tags:
+    - docker
+    - docker-update
+
+- name: Update YUM cache (RedHat/Rocky)
+  ansible.builtin.yum:
+    update_cache: yes
+  when: ansible_os_family == "RedHat"
+  tags:
+    - docker
+    - docker-update
+
+- name: Update Docker packages (RedHat/Rocky)
+  ansible.builtin.yum:
+    name: "{{ docker_packages_redhat }}"
+    state: latest
+  when:
+    - ansible_os_family == "RedHat"
+    - docker_update_packages | bool
+  notify: restart docker
+  tags:
+    - docker
+    - docker-update
+
+- name: Restart Docker service if requested
+  ansible.builtin.service:
+    name: docker
+    state: restarted
+  when: docker_restart_after_update | bool
+  tags:
+    - docker
+    - docker-update
+
+- name: Prune unused Docker images
+  ansible.builtin.command: docker image prune -af
+  when: docker_prune_after_update | bool
+  register: docker_image_prune
+  changed_when: "'Total reclaimed space' in docker_image_prune.stdout"
+  tags:
+    - docker
+    - docker-update
+    - prune
+
+- name: Prune unused Docker volumes
+  ansible.builtin.command: docker volume prune -f
+  when: docker_prune_after_update | bool
+  register: docker_volume_prune
+  changed_when: "'Total reclaimed space' in docker_volume_prune.stdout"
+  tags:
+    - docker
+    - docker-update
+    - prune
+
+- name: Prune unused Docker networks
+  ansible.builtin.command: docker network prune -f
+  when: docker_prune_after_update | bool
+  register: docker_network_prune
+  changed_when: docker_network_prune.stdout != ""
+  tags:
+    - docker
+    - docker-update
+    - prune
+
+- name: Display Docker version
+  ansible.builtin.command: docker --version
+  register: docker_version
+  changed_when: false
+  tags:
+    - docker
+    - docker-update
+
+- name: Show updated Docker version
+  ansible.builtin.debug:
+    msg: "{{ docker_version.stdout }}"
+  tags:
+    - docker
+    - docker-update

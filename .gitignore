@@ -9,6 +9,7 @@ terraform.tfvars.*
 # 💾 Sensitive files
 .env
 .env.*
+config.env
 *.bak
 
 # 🐧 SSH keys or credentials (if any)

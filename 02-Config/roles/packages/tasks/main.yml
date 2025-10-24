@@ -1,2 +1,148 @@
 ---
 # tasks file for roles/packages
+
+- name: Update APT cache (Debian/Ubuntu)
+  ansible.builtin.apt:
+    update_cache: yes
+    cache_valid_time: 3600
+  when:
+    - ansible_os_family == "Debian"
+    - packages_update_cache | bool
+  tags:
+    - packages
+    - apt
+
+- name: Update YUM/DNF cache (RedHat/Rocky)
+  ansible.builtin.yum:
+    update_cache: yes
+  when:
+    - ansible_os_family == "RedHat"
+    - packages_update_cache | bool
+  tags:
+    - packages
+    - yum
+
+- name: Upgrade all packages (Debian/Ubuntu)
+  ansible.builtin.apt:
+    upgrade: dist
+    update_cache: yes
+  when:
+    - ansible_os_family == "Debian"
+    - packages_upgrade_all | bool
+  tags:
+    - packages
+    - apt
+    - upgrade
+
+- name: Upgrade all packages (RedHat/Rocky)
+  ansible.builtin.yum:
+    name: "*"
+    state: latest
+  when:
+    - ansible_os_family == "RedHat"
+    - packages_upgrade_all | bool
+  tags:
+    - packages
+    - yum
+    - upgrade
+
+- name: Install common packages (Debian/Ubuntu)
+  ansible.builtin.apt:
+    name: "{{ packages_common }}"
+    state: present
+  when:
+    - ansible_os_family == "Debian"
+    - packages_common is defined
+    - packages_common | length > 0
+  tags:
+    - packages
+    - apt
+
+- name: Install common packages (RedHat/Rocky)
+  ansible.builtin.yum:
+    name: "{{ packages_common }}"
+    state: present
+  when:
+    - ansible_os_family == "RedHat"
+    - packages_common is defined
+    - packages_common | length > 0
+  tags:
+    - packages
+    - yum
+
+- name: Install Debian-specific packages
+  ansible.builtin.apt:
+    name: "{{ packages_debian }}"
+    state: present
+  when:
+    - ansible_os_family == "Debian"
+    - packages_debian is defined
+    - packages_debian | length > 0
+  tags:
+    - packages
+    - apt
+
+- name: Install RedHat-specific packages
+  ansible.builtin.yum:
+    name: "{{ packages_redhat }}"
+    state: present
+  when:
+    - ansible_os_family == "RedHat"
+    - packages_redhat is defined
+    - packages_redhat | length > 0
+  tags:
+    - packages
+    - yum
+
+- name: Install custom packages (Debian/Ubuntu)
+  ansible.builtin.apt:
+    name: "{{ packages_custom }}"
+    state: present
+  when:
+    - ansible_os_family == "Debian"
+    - packages_custom is defined
+    - packages_custom | length > 0
+  tags:
+    - packages
+    - apt
+    - custom
+
+- name: Install custom packages (RedHat/Rocky)
+  ansible.builtin.yum:
+    name: "{{ packages_custom }}"
+    state: present
+  when:
+    - ansible_os_family == "RedHat"
+    - packages_custom is defined
+    - packages_custom | length > 0
+  tags:
+    - packages
+    - yum
+    - custom
+
+- name: Remove unwanted packages (Debian/Ubuntu)
+  ansible.builtin.apt:
+    name: "{{ packages_remove }}"
+    state: absent
+    purge: yes
+  when:
+    - ansible_os_family == "Debian"
+    - packages_remove is defined
+    - packages_remove | length > 0
+  tags:
+    - packages
+    - apt
+    - remove
+
+- name: Remove unwanted packages (RedHat/Rocky)
+  ansible.builtin.yum:
+    name: "{{ packages_remove }}"
+    state: absent
+  when:
+    - ansible_os_family == "RedHat"
+    - packages_remove is defined
+    - packages_remove | length > 0
+  tags:
+    - packages
+    - yum
+    - remove

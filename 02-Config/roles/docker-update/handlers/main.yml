@@ -1,2 +1,8 @@
 ---
 # handlers file for roles/docker-update
+
+- name: restart docker
+  ansible.builtin.service:
+    name: docker
+    state: restarted
+  become: yes

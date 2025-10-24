@@ -1,38 +1,133 @@
-Role Name
-=========
+# Packages Role
 
-A brief description of the role goes here.
+This Ansible role manages package installation, updates, and removal on Linux systems.
 
-Requirements
-------------
+## Description
 
-Any pre-requisites that may not be covered by Ansible itself or the role should be mentioned here. For instance, if the role uses the EC2 module, it may be a good idea to mention in this section that the boto package is required.
+The `packages` role provides a flexible way to install and manage packages across different Linux distributions (Debian/Ubuntu and RedHat/Rocky). It supports common packages, distribution-specific packages, custom packages, and package removal.
 
-Role Variables
---------------
+## Requirements
 
-A description of the settable variables for this role should go here, including any variables that are in defaults/main.yml, vars/main.yml, and any variables that can/should be set via parameters to the role. Any variables that are read from other roles and/or the global scope (ie. hostvars, group vars, etc.) should be mentioned here as well.
+- Ansible 2.9 or higher
+- Target systems: Debian/Ubuntu or RedHat/Rocky Linux
 
-Dependencies
-------------
+## Role Variables
 
-A list of other roles hosted on Galaxy should go here, plus any details in regards to parameters that may need to be set for other roles, or variables that are used from other roles.
+### Available variables (in `defaults/main.yml`):
 
-Example Playbook
-----------------
+```yaml
+# Common packages to install on all systems
+packages_common:
+  - vim
+  - curl
+  - wget
+  - git
+  - htop
+  - tree
+  - net-tools
+  - unzip
+  - tar
+  - rsync
 
-Including an example of how to use your role (for instance, with variables passed in as parameters) is always nice for users too:
+# Debian/Ubuntu specific packages
+packages_debian:
+  - apt-transport-https
+  - ca-certificates
+  - software-properties-common
+  - gnupg
+  - lsb-release
 
-    - hosts: servers
-      roles:
-         - { role: username.rolename, x: 42 }
+# RedHat/Rocky specific packages
+packages_redhat:
+  - epel-release
+  - yum-utils
+  - bind-utils
 
-License
--------
+# Custom packages (can be overridden per host/group)
+packages_custom: []
+
+# Packages to remove (optional)
+packages_remove: []
+
+# Update cache before installing
+packages_update_cache: true
+
+# Upgrade all packages
+packages_upgrade_all: false
+```
+
+## Dependencies
+
+None
+
+## Example Playbook
+
+### Basic usage with defaults:
+
+```yaml
+- hosts: servers
+  roles:
+    - packages
+```
+
+### With custom packages:
+
+```yaml
+- hosts: servers
+  roles:
+    - role: packages
+      vars:
+        packages_custom:
+          - nginx
+          - postgresql
+          - redis
+```
+
+### Upgrade all packages:
+
+```yaml
+- hosts: servers
+  roles:
+    - role: packages
+      vars:
+        packages_upgrade_all: true
+```
+
+### Remove unwanted packages:
+
+```yaml
+- hosts: servers
+  roles:
+    - role: packages
+      vars:
+        packages_remove:
+          - apache2
+          - sendmail
+```
+
+## Tags
+
+- `packages` - All package tasks
+- `apt` - Debian/Ubuntu specific tasks
+- `yum` - RedHat/Rocky specific tasks
+- `upgrade` - Package upgrade tasks
+- `custom` - Custom package installation
+- `remove` - Package removal tasks
+
+### Usage with tags:
+
+```bash
+# Only install packages, skip upgrades
+ansible-playbook playbook.yml --tags packages --skip-tags upgrade
+
+# Only install custom packages
+ansible-playbook playbook.yml --tags custom
+```
+
+## License
 
 BSD
 
-Author Information
-------------------
+## Author Information
 
-An optional section for the role authors to include contact information, or a website (HTML is not allowed).
+Cer3br0
